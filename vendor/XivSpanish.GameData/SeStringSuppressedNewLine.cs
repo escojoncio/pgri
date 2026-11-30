@@ -17,11 +17,10 @@ namespace XivSpanish.GameData;
 /// a space or that next character is itself a space. It is dropped when the next thing is another
 /// NewLine (marked or not) or the end of the string, so an empty marked chunk means "nothing".</para>
 ///
-/// <para>Hard newlines can never be suppressed (the validator rejects the mark): inside a
-/// <c>&lt;Run&gt;</c> or inside a macro bracket (the tree detokenizer's stack; same rule as extra NewLines), at the
-/// start of the string, or glued to a preceding NewLine or non-style token. A NewLine glued to a
-/// colour/style token (ColorType, EdgeColorType, Color, EdgeColor, Italic, Edge) can be suppressed,
-/// and so can the last NewLine of the string (its pending space is dropped).</para>
+/// <para>Any NewLine can be suppressed (top level, inside a <c>&lt;Run&gt;</c>, glued to other tokens,
+/// paragraph breaks, start or end of the string), so a target can be flattened to one line. The only
+/// exception is a NewLine sitting directly inside a macro bracket (an expression argument), rejected by
+/// the tree detokenizer. No space is written at the start of the string.</para>
 /// </summary>
 public static class SeStringSuppressedNewLine
 {

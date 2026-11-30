@@ -395,21 +395,10 @@ public static partial class SeStringCompatibilityValidator
     }
 
     // NewLine-suppression marker (U+E0F0, see SeStringSuppressedNewLine): it is valid ONLY as the
-    // character right after a <NewLine>/<NewLine#N> token, and that NewLine must be a "soft" one:
-    //  - not inside a <Run> (the recomputed length prefix would change) -> ExtraPayload; real macro-bracket depth
-    //    is judged by the tree detokenizer's stack (same rule as extra NewLines, relaxed 2026-11-09);
-    //  - not at the start of the string and not glued to the end of a previous NON-style token
-    //    (another NewLine included: paragraph breaks and empty chunks; icons, numbers...) ->
-    //    StrayDelimiter, as is any marker not attached to a NewLine.
-    //  - a NewLine glued to a colour/style token (ColorType, EdgeColorType, Color, EdgeColor, Italic,
-    //    Edge: leaf macros that write no visible text) IS suppressible, and so is the last NewLine of
-    //    the string (the pending space is simply dropped): both are unambiguous.
+    // character right after a <NewLine>/<NewLine#N> token (otherwise StrayDelimiter). Any NewLine can be
+    // suppressed (2026-11-30: also inside runs, glued to other tokens, paragraph breaks and at the ends);
+    // the one unsafe place, directly inside a macro bracket, is rejected by the tree detokenizer's stack.
     // The token itself keeps counting in the multiset/order checks, so the structure is unchanged.
-    // Colour/style leaf macros: they write no visible text and never hold a length-prefixed body, so a
-    // NewLine right after them can be dropped without ambiguity.
-    private static bool IsStyleBase(string baseName)
-        => baseName is "ColorType" or "EdgeColorType" or "Color" or "EdgeColor" or "Italic" or "Edge" or "UIColor" or "UIColorEnd";
-
     // Target-authored colour spans (see SeStringOwnColors). Syntax: pairs <UIColor:f201yy>..<UIColorEnd>, no
     // nesting, code in range, no plain ColorType/EdgeColorType in the target, no Run/MacroEnd brackets.
     private static void CheckOwnColors(List<Atom> targetAtoms, List<SeStringViolation> violations)
@@ -490,49 +479,12 @@ public static partial class SeStringCompatibilityValidator
         }
 
         var attached = new HashSet<int>();
-        var runDepth = 0;
-        for (var idx = 0; idx < targetAtoms.Count; idx++)
+        foreach (var atom in targetAtoms)
         {
-            var atom = targetAtoms[idx];
-            var baseName = atom.BaseName;
-            if (baseName == RunBase)
-            {
-                runDepth++;
-            }
-            else if (baseName == RunEndBase && runDepth > 0)
-            {
-                runDepth--;
-            }
-
             var end = atom.Position + atom.Token.Length;
-            if (baseName != NewLineBase || end >= target.Length || target[end] != SeStringSuppressedNewLine.Marker)
+            if (atom.BaseName == NewLineBase && end < target.Length && target[end] == SeStringSuppressedNewLine.Marker)
             {
-                continue;
-            }
-
-            attached.Add(end);
-            // El limite «antes del ultimo MacroEnd» se retiro (2026-11-05): un NewLine de nivel superior no cambia ningun prefijo de longitud; la profundidad real
-            // (dentro de una macro) la rechaza el tokenizador con su pila (SeStringTreeTokenizer).
-            if (runDepth > 0)
-            {
-                violations.Add(new SeStringViolation(
-                    SeStringViolationKind.ExtraPayload,
-                    atom.Token,
-                    atom.Position,
-                    $"{atom.Token} is marked as suppressed but sits inside a length-prefixed run or macro bracket; only newlines outside them can be suppressed"));
-                continue;
-            }
-
-            var gluedToHardToken = idx > 0
-                && targetAtoms[idx - 1].Position + targetAtoms[idx - 1].Token.Length == atom.Position
-                && !IsStyleBase(targetAtoms[idx - 1].BaseName);
-            if (atom.Position == 0 || gluedToHardToken)
-            {
-                violations.Add(new SeStringViolation(
-                    SeStringViolationKind.StrayDelimiter,
-                    atom.Token,
-                    atom.Position,
-                    $"{atom.Token} is marked as suppressed but is a hard newline (at the start of the string, or glued to a NewLine or another non-style token); it cannot be suppressed"));
+                attached.Add(end);
             }
         }
 

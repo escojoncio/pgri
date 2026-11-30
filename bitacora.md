@@ -67,3 +67,7 @@
 ## 2026-11-23: salida del parche en paginas `_en` (orden del propietario)
 - `PatchPipeline.OutputExdPath` (nuevo): el .pmp declara cada pagina parcheada como `exd/..._en.exd` aunque el .dat siga con `exdPath` `_ja` y source japones (el parcheador lee y casa contra la pagina `_ja`; solo cambia el nombre bajo el que el mod la redirige). Rutas sin `_ja` no cambian. Test: `OutputExdPathTests`.
 - SIN COMPILAR NI PROBAR (sin dotnet en el entorno): lo valida Actions. CAMBIO DE COMPORTAMIENTO: el cliente del juego debe estar en INGLES para ver el parche.
+
+## 2026-11-30: la marca U+E0F0 admite suprimir CUALQUIER NewLine (CAMBIO DE CONTRATO)
+- Tambien dentro de `<Run>` (la longitud del run se recalcula), pegado a cualquier token, en lineas en blanco y al inicio/fin. Unica excepcion: directamente dentro de un corchete de macro (argumento de expresion), rechazada por `SeStringTreeTokenizer`. Al inicio de la cadena no se escribe espacio; el espacio pendiente nunca se escribe entre runs de una macro. Extras `<NewLine#k>` dentro de run siguen rechazados por el validador.
+- Archivos: `SeStringTreeTokenizer.cs`, `SeStringCompatibilityValidator.cs`, `SeStringSuppressedNewLine.cs`, `SeStringSuppressedNewLineTests.cs`. Un `.dat` con estas marcas NECESITA el exe de esta build.

@@ -9,9 +9,8 @@ namespace FFXIVSpanishPatcher.Tests;
 /// <summary>
 /// A <c>&lt;NewLine&gt;</c> immediately followed by U+E0F0 is turned into a space (the client then
 /// wraps by itself). The NewLine token stays in the target, so the structural validation against
-/// the source is unchanged; the marker is never written to the game; hard newlines (inside a run or
-/// macro bracket, at the start or end, glued to another token) cannot be suppressed; without the
-/// marker everything behaves exactly as before.
+/// the source is unchanged; the marker is never written to the game; any newline can be suppressed
+/// except one sitting directly inside a macro bracket; without the marker everything behaves exactly as before.
 /// </summary>
 public sealed class SeStringSuppressedNewLineTests
 {
@@ -161,24 +160,16 @@ public sealed class SeStringSuppressedNewLineTests
     }
 
     [Fact]
-    public void HardNewLines_CannotBeSuppressed()
+    public void EveryNewLine_CanBeSuppressed_AtTheEndsAndInParagraphBreaks()
     {
         var vanilla = Join(NewLineBytes, Text("A"), NewLineBytes, NewLineBytes, Text("B"), NewLineBytes);
         var source = SeStringTreeTokenizer.TokenizeRawText(vanilla);
         Assert.Equal("<NewLine>A<NewLine#2><NewLine#3>B<NewLine#4>", source);
 
-        // At the start of the string.
-        var atStart = SeStringCompatibilityValidator.Validate(source, "<NewLine>" + M + "A<NewLine#2><NewLine#3>B<NewLine#4>");
-        Assert.False(atStart.IsCompatible);
-        Assert.Contains(atStart.Violations, v => v.Kind == SeStringViolationKind.StrayDelimiter);
-
-        // Glued to the previous NewLine (paragraph break).
-        var glued = SeStringCompatibilityValidator.Validate(source, "<NewLine>A<NewLine#2><NewLine#3>" + M + "B<NewLine#4>");
-        Assert.False(glued.IsCompatible);
-        Assert.Contains(glued.Violations, v => v.Kind == SeStringViolationKind.StrayDelimiter);
-
-        // A trailing newline CAN be suppressed now (see TrailingSuppressedNewLine_...).
-        Assert.True(SeStringCompatibilityValidator.Validate(source, "<NewLine>A<NewLine#2><NewLine#3>B<NewLine#4>" + M).IsCompatible);
+        var target = "<NewLine>" + M + "A<NewLine#2>" + M + "<NewLine#3>" + M + "B<NewLine#4>" + M;
+        Assert.True(SeStringCompatibilityValidator.Validate(source, target).IsCompatible);
+        Assert.True(SeStringTree.TryTranslate(vanilla, source, target, out var result, out var reason), reason);
+        Assert.Equal(Text("A B"), result);
     }
 
     // 0x48 = ColorType (leaf macro with one expression byte: 0x02 = integer 1, 0xEC = pop color).
@@ -250,25 +241,16 @@ public sealed class SeStringSuppressedNewLineTests
     }
 
     [Fact]
-    public void NewLineGluedToAnotherNewLine_OrToANonStyleToken_StaysRejected()
+    public void NewLineGluedToANonStyleToken_IsAccepted()
     {
         byte[] other = [0x02, 0x41, 0x01, 0x03];
         var vanilla = Join(Text("A"), other, NewLineBytes, Text("B"));
         var source = SeStringTreeTokenizer.TokenizeRawText(vanilla);
         var otherToken = System.Text.RegularExpressions.Regex.Match(source, "<(?!NewLine)[^>]+>").Value;
-        var report = SeStringCompatibilityValidator.Validate(source, "A" + otherToken + "<NewLine>" + M + "B");
-        Assert.False(report.IsCompatible);
-        Assert.Contains(report.Violations, v => v.Kind == SeStringViolationKind.StrayDelimiter);
-    }
-
-    [Fact]
-    public void SuppressedNewLineInsideARunAroundColor_StaysRejected()
-    {
-        var report = SeStringCompatibilityValidator.Validate(
-            "<Run>a<ColorType><NewLine>b<RunEnd>",
-            "<Run>a<ColorType><NewLine>" + M + "b<RunEnd>");
-        Assert.False(report.IsCompatible);
-        Assert.Contains(report.Violations, v => v.Kind == SeStringViolationKind.ExtraPayload);
+        var target = "A" + otherToken + "<NewLine>" + M + "B";
+        Assert.True(SeStringCompatibilityValidator.Validate(source, target).IsCompatible);
+        Assert.True(SeStringTree.TryTranslate(vanilla, source, target, out var result, out var reason), reason);
+        Assert.Equal(Join(Text("A"), other, Text(" B")), result);
     }
 
     [Fact]
@@ -290,27 +272,21 @@ public sealed class SeStringSuppressedNewLineTests
     }
 
     [Fact]
-    public void SuppressedNewLineInsideRun_IsRejected()
+    public void SuppressedNewLineInsideRun_IsAccepted_AndTheRunLengthIsRecomputed()
     {
-        var vanilla = SeStringTree.Serialize(
-        [
-            new SeNode.Run(
-            [
-                new SeNode.Literal("x"),
-                new SeNode.Macro(Code: 0x10, Children: [], LengthMarker: 0x01),
-                new SeNode.Literal("y"),
-            ], MarkerByte: 0x10),
-        ])[..^1];
+        static byte[] Build(params SeNode[] children) => SeStringTree.Serialize([new SeNode.Run([.. children], MarkerByte: 0x10)])[..^1];
+
+        var vanilla = Build(
+            new SeNode.Literal("x"),
+            new SeNode.Macro(Code: 0x10, Children: [], LengthMarker: 0x01),
+            new SeNode.Literal("y"));
         var source = SeStringTreeTokenizer.TokenizeRawText(vanilla);
         Assert.Equal("<Run>x<NewLine>y<RunEnd>", source);
 
-        Assert.True(SeStringCompatibilityValidator.Validate(source, "<Run>x<NewLine>y<RunEnd>").IsCompatible);
-
         var target = "<Run>x<NewLine>" + M + "y<RunEnd>";
-        var report = SeStringCompatibilityValidator.Validate(source, target);
-        Assert.False(report.IsCompatible);
-        Assert.Contains(report.Violations, v => v.Kind == SeStringViolationKind.ExtraPayload);
-        Assert.False(SeStringTree.TryTranslate(vanilla, source, target, out _, out _));
+        Assert.True(SeStringCompatibilityValidator.Validate(source, target).IsCompatible);
+        Assert.True(SeStringTree.TryTranslate(vanilla, source, target, out var result, out var reason), reason);
+        Assert.Equal(Build(new SeNode.Literal("x y")), result);
     }
 
     [Fact]

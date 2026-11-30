@@ -162,12 +162,25 @@ public static class SeStringTreeTokenizer
                 return;
             }
 
+            // Between the runs of a macro bracket there is no literal text: the space waits until a run (or the top level).
+            if (stack.Count != 0 && stack.Peek().Kind == FrameKind.Macro)
+            {
+                return;
+            }
+
             pendingSpace = false;
             if (next != ' ' && !(literal.Length > 0 && literal[literal.Length - 1] == ' '))
             {
                 literal.Append(' ');
             }
         }
+
+        // A marked NewLine may be dropped at top level or inside a run (the run length is recomputed on serialize).
+        // Directly inside a macro bracket it is an expression argument and must stay.
+        bool InsideBareMacro() => stack.Count != 0 && stack.Peek().Kind == FrameKind.Macro;
+
+        // At the very start of the string there is nothing to separate: no space.
+        bool HasOutput() => tree.Count != 0 || literal.Length != 0 || stack.Count != 0;
 
         while (i < text.Length)
         {
@@ -248,7 +261,7 @@ public static class SeStringTreeTokenizer
                     return false;
                 }
 
-                if (stack.Count != 0)
+                if (stack.Count != 0 && !(HasSuppressionMarker(text, i + extra.Length) && !InsideBareMacro()))
                 {
                     reason = $"extra '{extra}' inside a run or macro bracket in target";
                     return false;
@@ -258,7 +271,7 @@ public static class SeStringTreeTokenizer
                 if (HasSuppressionMarker(text, i + extra.Length))
                 {
                     // Suppressed extra NewLine: no node, only a pending space; the marker is consumed.
-                    pendingSpace = true;
+                    pendingSpace = HasOutput();
                     i += extra.Length + 1;
                     continue;
                 }
@@ -296,14 +309,14 @@ public static class SeStringTreeTokenizer
             {
                 if (HasSuppressionMarker(text, i + matched.Length))
                 {
-                    if (stack.Count != 0)
+                    if (InsideBareMacro())
                     {
-                        reason = $"suppressed '{matched}' inside a run or macro bracket in target";
+                        reason = $"suppressed '{matched}' directly inside a macro bracket in target";
                         return false;
                     }
 
                     // Suppressed NewLine: the token counts as used, but no node is emitted.
-                    pendingSpace = true;
+                    pendingSpace = HasOutput();
                     i += matched.Length + 1;
                     continue;
                 }
