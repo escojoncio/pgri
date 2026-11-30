@@ -129,6 +129,7 @@ public static class SeStringTreeTokenizer
 
         var used = new HashSet<string>(StringComparer.Ordinal);
         var stack = new Stack<Frame>();
+        var root = tree;
         var current = tree;
         var literal = new StringBuilder();
         var i = 0;
@@ -180,7 +181,7 @@ public static class SeStringTreeTokenizer
         bool InsideBareMacro() => stack.Count != 0 && stack.Peek().Kind == FrameKind.Macro;
 
         // At the very start of the string there is nothing to separate: no space.
-        bool HasOutput() => tree.Count != 0 || literal.Length != 0 || stack.Count != 0;
+        bool HasOutput() => root.Count != 0 || literal.Length != 0 || stack.Count != 0;
 
         while (i < text.Length)
         {
