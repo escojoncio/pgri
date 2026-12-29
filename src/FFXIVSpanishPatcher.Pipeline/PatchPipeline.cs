@@ -548,6 +548,25 @@ public sealed class PatchPipeline
                     Report(PipelineComponent.Packager, $"Texturas traducidas añadidas: {textures}", PipelineLevel.Ok, textures);
                 }
 
+                // Los subtítulos de cinemática traducidos siguen el reparto de frases japonés: las tablas
+                // inglesas (que solo llevan tiempos) deben usar los tiempos japoneses.
+                if (textures > 0 && Directory.Exists(Path.Combine(request.TexturesPath!, "ui", "icon", "125000", "en")))
+                {
+                    foreach (var sheet in new[] { "moviesubtitle", "moviesubtitlevoyage", "moviesubtitle500" })
+                    {
+                        var timings = backend.BaseSource.ReadBaseExd($"exd/{sheet}_0_ja.exd");
+                        if (timings is null)
+                        {
+                            Report(PipelineComponent.Extractor,
+                                $"No se encontraron los tiempos japoneses de {sheet}: sus subtítulos saldrán desfasados.",
+                                PipelineLevel.Warning);
+                            continue;
+                        }
+
+                        writer.AddPatchedExd($"exd/{sheet}_0_en.exd", timings, "interfaz");
+                    }
+                }
+
                 writer.WriteTree(request.Meta, request.Categories);
                 var treeProblems = new ModTreeVerifier().Verify(writer.StagingPath, writer.DeclaredFiles);
                 if (treeProblems.Count > 0)

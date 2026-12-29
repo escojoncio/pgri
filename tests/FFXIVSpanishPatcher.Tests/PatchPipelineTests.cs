@@ -120,6 +120,28 @@ public sealed class PatchPipelineTests : IDisposable
     }
 
     [Fact]
+    public void Run_UsesJapaneseSubtitleTimings_WhenSubtitleTexturesArePresent()
+    {
+        var textures = Path.Combine(_temp, "texturas");
+        var source = Path.Combine(textures, "ui", "icon", "125000", "en", "125001.tex");
+        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+        File.WriteAllBytes(source, new byte[96]);
+        var game = BuildSource();
+        var timings = new byte[] { (byte)'E', (byte)'X', (byte)'D', (byte)'F', 1, 2, 3, 4 };
+        game.AddPage("exd/moviesubtitle_0_ja.exd", timings);
+        var pipeline = new PatchPipeline(new ListTranslationSource(ApprovedManifest()), new FakePatchBackendFactory(game));
+
+        var result = pipeline.Run(
+            Request() with { TexturesPath = textures },
+            new SyncProgress<PipelineEvent>(_ => { }),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Success);
+        var written = Assert.Single(Directory.EnumerateFiles(result.OutputPath!, "moviesubtitle_0_en.exd", SearchOption.AllDirectories));
+        Assert.Equal(timings, File.ReadAllBytes(written));
+    }
+
+    [Fact]
     public void Run_PatchesSyntheticExd_AndProducesValidPmp()
     {
         var pipeline = new PatchPipeline(new ListTranslationSource(ApprovedManifest()), new FakePatchBackendFactory(BuildSource()));
