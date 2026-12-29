@@ -97,6 +97,29 @@ public sealed class PatchPipelineTests : IDisposable
         };
 
     [Fact]
+    public void Run_CopiesExternalTexturesIntoTheMod()
+    {
+        const string gamePath = "ui/icon/125000/en/125001.tex";
+        var textures = Path.Combine(_temp, "texturas");
+        var source = Path.Combine(textures, gamePath.Replace('/', Path.DirectorySeparatorChar));
+        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+        var bytes = new byte[96];
+        bytes[80] = 7;
+        File.WriteAllBytes(source, bytes);
+        var pipeline = new PatchPipeline(new ListTranslationSource(ApprovedManifest()), new FakePatchBackendFactory(BuildSource()));
+
+        var result = pipeline.Run(
+            Request() with { TexturesPath = textures },
+            new SyncProgress<PipelineEvent>(_ => { }),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.Success);
+        var copied = Assert.Single(Directory.EnumerateFiles(result.OutputPath!, "125001.tex", SearchOption.AllDirectories));
+        Assert.Equal(bytes, File.ReadAllBytes(copied));
+        Assert.Contains(gamePath, File.ReadAllText(Path.Combine(result.OutputPath!, "meta.json")));
+    }
+
+    [Fact]
     public void Run_PatchesSyntheticExd_AndProducesValidPmp()
     {
         var pipeline = new PatchPipeline(new ListTranslationSource(ApprovedManifest()), new FakePatchBackendFactory(BuildSource()));

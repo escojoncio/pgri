@@ -71,3 +71,7 @@
 ## 2026-11-30: la marca U+E0F0 admite suprimir CUALQUIER NewLine (CAMBIO DE CONTRATO)
 - Tambien dentro de `<Run>` (la longitud del run se recalcula), pegado a cualquier token, en lineas en blanco y al inicio/fin. Unica excepcion: directamente dentro de un corchete de macro (argumento de expresion), rechazada por `SeStringTreeTokenizer`. Al inicio de la cadena no se escribe espacio; el espacio pendiente nunca se escribe entre runs de una macro. Extras `<NewLine#k>` dentro de run siguen rechazados por el validador.
 - Archivos: `SeStringTreeTokenizer.cs`, `SeStringCompatibilityValidator.cs`, `SeStringSuppressedNewLine.cs`, `SeStringSuppressedNewLineTests.cs`. Un `.dat` con estas marcas NECESITA el exe de esta build.
+
+## Texturas traducidas (parcheador)
+- `PatchRequest.TexturesPath` (GUI: carpeta `texturas/` junto al exe): cada `texturas/ui/**/*.tex` se copia a la categoria `interfaz` con su ruta de juego (`PenumbraModTreeWriter.AddExternalTextures`). Sin carpeta: igual que antes. El repo no contiene texturas.
+- Test `Run_CopiesExternalTexturesIntoTheMod`. Sin probar en el juego.

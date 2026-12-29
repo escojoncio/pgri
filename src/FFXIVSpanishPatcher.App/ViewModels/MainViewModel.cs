@@ -451,6 +451,9 @@ public partial class MainViewModel : ObservableObject
             Categories = categories,
             CompatibilityMode = compatibilityMode,
             OutputPath = OutputFolder,
+            TexturesPath = _locator.ExecutableDirectory() is { } exeDirectory
+                ? Path.Combine(exeDirectory, PatchRequest.TexturesFolderName)
+                : null,
             DebugLogging = _debugLogging,
             Meta = BuildPackageMeta(enabled),
         };

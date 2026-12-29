@@ -542,6 +542,12 @@ public sealed class PatchPipeline
                 }
 
                 // 8. Write and verify the v4 tree, archive it, verify the ZIP, then promote atomically.
+                var textures = writer.AddExternalTextures(request.TexturesPath);
+                if (textures > 0)
+                {
+                    Report(PipelineComponent.Packager, $"Texturas traducidas añadidas: {textures}", PipelineLevel.Ok, textures);
+                }
+
                 writer.WriteTree(request.Meta, request.Categories);
                 var treeProblems = new ModTreeVerifier().Verify(writer.StagingPath, writer.DeclaredFiles);
                 if (treeProblems.Count > 0)

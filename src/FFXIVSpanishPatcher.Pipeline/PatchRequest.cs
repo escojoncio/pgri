@@ -45,6 +45,15 @@ public sealed record PatchRequest
     public string OutputPath { get; init; } = DefaultOutputPath();
 
     /// <summary>
+    /// Optional folder with translated textures laid out as game paths (<c>ui/.../name.tex</c>).
+    /// Each one is copied into the mod and replaces that game file. Null or missing folder: none.
+    /// </summary>
+    public string? TexturesPath { get; init; }
+
+    /// <summary>Name of the textures folder looked up next to the executable.</summary>
+    public const string TexturesFolderName = "texturas";
+
+    /// <summary>
     /// Optional vanilla EXD snapshot directory. When set, base bytes/layout come from disk instead
     /// of the live client (reproducible packaging; also the seam tests use to inject a fixture).
     /// </summary>

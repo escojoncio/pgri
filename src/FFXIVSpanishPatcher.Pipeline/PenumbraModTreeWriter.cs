@@ -76,6 +76,47 @@ internal sealed class PenumbraModTreeWriter
         TranslationModIdentity.Write(_stagingPath);
     }
 
+    /// <summary>
+    /// Copies every <c>ui/**/*.tex</c> under <paramref name="texturesRoot"/> into the interface
+    /// category. Returns how many were added.
+    /// </summary>
+    public int AddExternalTextures(string? texturesRoot)
+    {
+        if (string.IsNullOrWhiteSpace(texturesRoot)
+            || !Directory.Exists(Path.Combine(texturesRoot, "ui"))
+            || !TranslationCategoryCatalog.TryGet("interfaz", out var category))
+        {
+            return 0;
+        }
+
+        var added = 0;
+        var sources = Directory.EnumerateFiles(Path.Combine(texturesRoot, "ui"), "*.tex", SearchOption.AllDirectories)
+            .Order(StringComparer.Ordinal);
+        foreach (var source in sources)
+        {
+            var gamePath = Path.GetRelativePath(texturesRoot, source).Replace(Path.DirectorySeparatorChar, '/').ToLowerInvariant();
+            ValidateGamePath(gamePath);
+            if (new FileInfo(source).Length <= 80)
+            {
+                throw new InvalidDataException($"textura incompleta: {gamePath}");
+            }
+
+            var modRelative = $"files/categories/{category.Order:D2}-{category.Domain}/{gamePath}";
+            if (!_declared.TryAdd(gamePath, modRelative))
+            {
+                throw new InvalidDataException($"game path declared by more than one category: {gamePath}");
+            }
+
+            var destination = ResolveInsideTree(modRelative);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+            File.Copy(source, destination, overwrite: true);
+            _filesByDomain[category.Domain].Add(gamePath, modRelative);
+            added++;
+        }
+
+        return added;
+    }
+
     private bool _blankUiTexturesAdded;
 
     /// <summary>Hides the Japanese title subtitles (language-less ui/icon textures) behind a transparent texture.</summary>
