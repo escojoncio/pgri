@@ -69,11 +69,23 @@ internal sealed class PenumbraModTreeWriter
                 category.DisplayName,
                 category.Description,
                 _filesByDomain[category.Domain],
-                string.Equals(category.Domain, "interfaz", StringComparison.OrdinalIgnoreCase) ? UiLanguageSwaps.Load() : null))
+                string.Equals(category.Domain, "interfaz", StringComparison.OrdinalIgnoreCase) ? SwapsWithoutReplacedTextures() : null))
             .ToArray();
         var root = PackageModMetaV4.From(meta, options, TranslationCategoryCatalog.BuildDefaultSettings(selectedDomains));
         WriteJsonAtomically(Path.Combine(_stagingPath, "meta.json"), root);
         TranslationModIdentity.Write(_stagingPath);
+    }
+
+    /// <summary>The ja->en swaps, minus the paths this mod serves with its own texture.</summary>
+    private SortedDictionary<string, string> SwapsWithoutReplacedTextures()
+    {
+        var swaps = UiLanguageSwaps.Load();
+        foreach (var path in swaps.Keys.Where(_declared.ContainsKey).ToList())
+        {
+            swaps.Remove(path);
+        }
+
+        return swaps;
     }
 
     /// <summary>
@@ -112,6 +124,17 @@ internal sealed class PenumbraModTreeWriter
             File.Copy(source, destination, overwrite: true);
             _filesByDomain[category.Domain].Add(gamePath, modRelative);
             added++;
+
+            // Lo japonés traducido sustituye a lo inglés: un cliente japonés debe ver el mismo fichero
+            // que el inglés, así que su ruta /ja/ apunta a él (un FileSwap iría al fichero vanilla).
+            if (gamePath.StartsWith("ui/icon/", StringComparison.Ordinal) && gamePath.Contains("/en/", StringComparison.Ordinal))
+            {
+                var japanesePath = gamePath.Replace("/en/", "/ja/", StringComparison.Ordinal);
+                if (_declared.TryAdd(japanesePath, modRelative))
+                {
+                    _filesByDomain[category.Domain].Add(japanesePath, modRelative);
+                }
+            }
         }
 
         return added;

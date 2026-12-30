@@ -116,7 +116,18 @@ public sealed class PatchPipelineTests : IDisposable
         Assert.True(result.Success);
         var copied = Assert.Single(Directory.EnumerateFiles(result.OutputPath!, "125001.tex", SearchOption.AllDirectories));
         Assert.Equal(bytes, File.ReadAllBytes(copied));
-        Assert.Contains(gamePath, File.ReadAllText(Path.Combine(result.OutputPath!, "meta.json")));
+        var meta = File.ReadAllText(Path.Combine(result.OutputPath!, "meta.json"));
+        Assert.Contains(gamePath, meta);
+        // La ruta japonesa sirve el mismo fichero traducido y deja de redirigirse al inglés vanilla.
+        const string japanesePath = "ui/icon/125000/ja/125001.tex";
+        Assert.Contains($"files/categories/", meta);
+        using var document = System.Text.Json.JsonDocument.Parse(meta);
+        var options = document.RootElement.GetProperty("Groups")[0].GetProperty("Options").EnumerateArray().ToList();
+        var ui = Assert.Single(options, o => o.TryGetProperty("Files", out var f) && f.TryGetProperty(gamePath, out _));
+        Assert.Equal(
+            ui.GetProperty("Files").GetProperty(gamePath).GetString(),
+            ui.GetProperty("Files").GetProperty(japanesePath).GetString());
+        Assert.False(ui.TryGetProperty("FileSwaps", out var swaps) && swaps.TryGetProperty(japanesePath, out _));
     }
 
     [Fact]
