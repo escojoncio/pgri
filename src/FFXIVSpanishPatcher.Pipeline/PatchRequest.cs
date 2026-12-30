@@ -53,6 +53,15 @@ public sealed record PatchRequest
     /// <summary>Name of the textures folder looked up next to the executable.</summary>
     public const string TexturesFolderName = "texturas";
 
+    /// <summary>How many <c>ui/**/*.tex</c> files of <paramref name="texturesRoot"/> would replace game textures.</summary>
+    public static int CountTextures(string? texturesRoot)
+    {
+        var ui = string.IsNullOrWhiteSpace(texturesRoot) ? null : Path.Combine(texturesRoot, "ui");
+        return ui is not null && Directory.Exists(ui)
+            ? Directory.EnumerateFiles(ui, "*.tex", SearchOption.AllDirectories).Count()
+            : 0;
+    }
+
     /// <summary>
     /// Optional vanilla EXD snapshot directory. When set, base bytes/layout come from disk instead
     /// of the live client (reproducible packaging; also the seam tests use to inject a fixture).

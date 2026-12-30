@@ -45,6 +45,7 @@ public partial class MainViewModel : ObservableObject
     private bool _updateCheckStarted;
     private bool _dalamudPromptHandled;
     private bool _started;
+    private int _textureCount;
 
     public MainViewModel(IShellServices shell, bool debugLogging = false)
         : this(
@@ -126,7 +127,9 @@ public partial class MainViewModel : ObservableObject
     public bool IsVersionWarning => VersionCompatibility == GameVersionCompatibility.Different;
     public bool IsVersionOk => !IsVersionWarning;
     public string CorpusCheckTitle => TranslationsReady ? "Corpus verificado" : "Cargando corpus";
-    public string CorpusCheckSubtitle => _entries is null ? "Preparando…" : $"{_entries.Count:N0} entradas";
+    public string CorpusCheckSubtitle => _entries is null
+        ? "Preparando…"
+        : $"{_entries.Count:N0} entradas · {_textureCount:N0} texturas";
     public string DalamudCheckTitle => _dalamudCheck.State switch
     {
         DalamudPenumbraState.Ready => "Penumbra preparado",
@@ -357,10 +360,12 @@ public partial class MainViewModel : ObservableObject
                 .Where(entry => PackageableStatus.IsPackageable(entry, PackageableStatus.Default))
                 .GroupBy(TranslationCategoryCatalog.DomainOf)
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
+            var textureCount = PatchRequest.CountTextures(TexturesDirectory());
 
             Dispatcher.UIThread.Post(() =>
             {
                 _entries = entries;
+                _textureCount = textureCount;
                 Categories.Clear();
                 foreach (var info in CategoryCatalog.All)
                 {
@@ -371,6 +376,9 @@ public partial class MainViewModel : ObservableObject
                 TranslationsReady = true;
                 OnPropertyChanged(nameof(CorpusCheckSubtitle));
                 Console.Add(Info($"Traducciones cargadas: {entries.Count:N0} entradas."));
+                Console.Add(Info(textureCount > 0
+                    ? $"Carpeta «{PatchRequest.TexturesFolderName}»: se sustituirán {textureCount:N0} ficheros de textura."
+                    : $"Sin carpeta «{PatchRequest.TexturesFolderName}» junto al ejecutable: no se sustituirá ninguna textura."));
             });
         }
         catch (Exception exception)
@@ -386,6 +394,11 @@ public partial class MainViewModel : ObservableObject
             });
         }
     }
+
+    private string? TexturesDirectory()
+        => _locator.ExecutableDirectory() is { } exeDirectory
+            ? Path.Combine(exeDirectory, PatchRequest.TexturesFolderName)
+            : null;
 
     private bool CanGenerate =>
         !IsBusy && TranslationsReady && IsGamePathValid && HasSelectedCategories;
@@ -451,9 +464,7 @@ public partial class MainViewModel : ObservableObject
             Categories = categories,
             CompatibilityMode = compatibilityMode,
             OutputPath = OutputFolder,
-            TexturesPath = _locator.ExecutableDirectory() is { } exeDirectory
-                ? Path.Combine(exeDirectory, PatchRequest.TexturesFolderName)
-                : null,
+            TexturesPath = TexturesDirectory(),
             DebugLogging = _debugLogging,
             Meta = BuildPackageMeta(enabled),
         };
