@@ -190,7 +190,7 @@ public sealed class PatchPipelineTests : IDisposable
         Assert.Equal("Categorías de traducción", group.GetProperty("Name").GetString());
         Assert.Equal("Multi", group.GetProperty("Type").GetString());
         Assert.Equal(11, group.GetProperty("Options").GetArrayLength());
-        Assert.Equal((1 << 10) - 1, group.GetProperty("DefaultSettings").GetInt32());
+        Assert.Equal((1 << 11) - 1, group.GetProperty("DefaultSettings").GetInt32());
 
         // The patched EXD carries the Spanish targets and no longer the English source.
         var patched = ReadEntryText(archive, "files/categories/09-interfaz/exd/addon_0_en.exd");
@@ -405,7 +405,7 @@ public sealed class PatchPipelineTests : IDisposable
         Assert.Equal(allPayload, itemsPayload);
         using var allMetadata = JsonDocument.Parse(ReadEntryBytes(allArchive, "meta.json"));
         using var itemsMetadata = JsonDocument.Parse(ReadEntryBytes(itemsArchive, "meta.json"));
-        Assert.Equal((1 << 10) - 1, allMetadata.RootElement.GetProperty("Groups")[0].GetProperty("DefaultSettings").GetInt32());
+        Assert.Equal((1 << 11) - 1, allMetadata.RootElement.GetProperty("Groups")[0].GetProperty("DefaultSettings").GetInt32());
         Assert.Equal(1 << 3, itemsMetadata.RootElement.GetProperty("Groups")[0].GetProperty("DefaultSettings").GetInt32());
     }
 
