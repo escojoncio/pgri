@@ -9,7 +9,7 @@ public sealed record CategoryInfo(string Domain, string Label, string Tooltip);
 
 /// <summary>
 /// The UI catalog enriches the package catalog with longer tooltips. Every emitted option is visible
-/// here, so defaults in the patcher and checkboxes in Penumbra always refer to the same ten domains.
+/// here, so defaults in the patcher and checkboxes in Penumbra always refer to the same eleven domains.
 /// </summary>
 public static class CategoryCatalog
 {
@@ -35,5 +35,7 @@ public static class CategoryCatalog
             "Mensajes del registro/log de combate y del sistema, y sus filtros (LogMessage, LogFilter, LogKind)."),
         new(TranslationCategoryCatalog.All[9].Domain, TranslationCategoryCatalog.All[9].DisplayName,
             "Texto de la interfaz: menús, comandos, ayuda/tutoriales y mensajes del sistema (Addon, Lobby, TextCommand, HowTo, Error…)."),
+        new(TranslationCategoryCatalog.All[10].Domain, TranslationCategoryCatalog.All[10].DisplayName,
+            "Carteles, rótulos y subtítulos de cinemática con texto traducido. Salen de la carpeta «texturas» situada junto al ejecutable."),
     ];
 }

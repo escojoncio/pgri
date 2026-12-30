@@ -127,7 +127,7 @@ public class MainWindowSmokeTests
             new[] { "A Realm Reborn", "Heavensward", "Stormblood", "Shadowbringers", "Endwalker", "Dawntrail" },
             strip.Children.OfType<Image>().Select(image => ToolTip.GetTip(image) as string).ToArray());
         Assert.All(strip.Children.OfType<Image>(), image => Assert.IsType<Avalonia.Media.Imaging.Bitmap>(image.Source));
-        foreach (var name in new[] { "GameCheckContent", "VersionCheckContent", "CorpusCheckContent", "DalamudCheckContent" })
+        foreach (var name in new[] { "GameCheckContent", "VersionCheckContent", "CorpusCheckContent", "TexturesCheckContent", "DalamudCheckContent" })
         {
             AssertInsideWindow(window, window.FindControl<Grid>(name));
         }

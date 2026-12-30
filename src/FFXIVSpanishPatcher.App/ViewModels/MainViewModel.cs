@@ -127,9 +127,13 @@ public partial class MainViewModel : ObservableObject
     public bool IsVersionWarning => VersionCompatibility == GameVersionCompatibility.Different;
     public bool IsVersionOk => !IsVersionWarning;
     public string CorpusCheckTitle => TranslationsReady ? "Corpus verificado" : "Cargando corpus";
-    public string CorpusCheckSubtitle => _entries is null
-        ? "Preparando…"
-        : $"{_entries.Count:N0} entradas · {_textureCount:N0} texturas";
+    public string CorpusCheckSubtitle => _entries is null ? "Preparando…" : $"{_entries.Count:N0} entradas";
+    public bool HasTextures => _textureCount > 0;
+    public bool IsTexturesMissing => !HasTextures;
+    public string TexturesCheckTitle => HasTextures ? "Texturas encontradas" : "Texturas no encontradas";
+    public string TexturesCheckSubtitle => HasTextures
+        ? $"{_textureCount:N0} ficheros a sustituir"
+        : $"Sin carpeta «{PatchRequest.TexturesFolderName}» junto al .exe";
     public string DalamudCheckTitle => _dalamudCheck.State switch
     {
         DalamudPenumbraState.Ready => "Penumbra preparado",
@@ -369,12 +373,17 @@ public partial class MainViewModel : ObservableObject
                 Categories.Clear();
                 foreach (var info in CategoryCatalog.All)
                 {
-                    Categories.Add(new CategoryViewModel(info, counts.GetValueOrDefault(info.Domain)));
+                    var count = info.Domain == "texturas" ? textureCount : counts.GetValueOrDefault(info.Domain);
+                    Categories.Add(new CategoryViewModel(info, count));
                 }
 
                 TranslationsMissing = false;
                 TranslationsReady = true;
                 OnPropertyChanged(nameof(CorpusCheckSubtitle));
+                OnPropertyChanged(nameof(HasTextures));
+                OnPropertyChanged(nameof(IsTexturesMissing));
+                OnPropertyChanged(nameof(TexturesCheckTitle));
+                OnPropertyChanged(nameof(TexturesCheckSubtitle));
                 Console.Add(Info($"Traducciones cargadas: {entries.Count:N0} entradas."));
                 Console.Add(Info(textureCount > 0
                     ? $"Carpeta «{PatchRequest.TexturesFolderName}»: se sustituirán {textureCount:N0} ficheros de textura."

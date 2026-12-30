@@ -120,14 +120,14 @@ public sealed class PatchPipelineTests : IDisposable
         Assert.Contains(gamePath, meta);
         // La ruta japonesa sirve el mismo fichero traducido y deja de redirigirse al inglés vanilla.
         const string japanesePath = "ui/icon/125000/ja/125001.tex";
-        Assert.Contains($"files/categories/", meta);
         using var document = System.Text.Json.JsonDocument.Parse(meta);
         var options = document.RootElement.GetProperty("Groups")[0].GetProperty("Options").EnumerateArray().ToList();
         var ui = Assert.Single(options, o => o.TryGetProperty("Files", out var f) && f.TryGetProperty(gamePath, out _));
         Assert.Equal(
             ui.GetProperty("Files").GetProperty(gamePath).GetString(),
             ui.GetProperty("Files").GetProperty(japanesePath).GetString());
-        Assert.False(ui.TryGetProperty("FileSwaps", out var swaps) && swaps.TryGetProperty(japanesePath, out _));
+        Assert.Equal("Texturas", ui.GetProperty("Name").GetString());
+        Assert.DoesNotContain(options, o => o.TryGetProperty("FileSwaps", out var swaps) && swaps.TryGetProperty(japanesePath, out _));
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public sealed class PatchPipelineTests : IDisposable
         var group = Assert.Single(groups.EnumerateArray());
         Assert.Equal("Categorías de traducción", group.GetProperty("Name").GetString());
         Assert.Equal("Multi", group.GetProperty("Type").GetString());
-        Assert.Equal(10, group.GetProperty("Options").GetArrayLength());
+        Assert.Equal(11, group.GetProperty("Options").GetArrayLength());
         Assert.Equal((1 << 10) - 1, group.GetProperty("DefaultSettings").GetInt32());
 
         // The patched EXD carries the Spanish targets and no longer the English source.

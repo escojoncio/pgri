@@ -184,9 +184,9 @@ public sealed class TranslationCategoriesTests
     public void PenumbraCatalog_HasTenStableOptionsAndBuildsDefaults()
     {
         Assert.Equal(
-            ["misiones", "nombres", "clases", "items", "eventos", "coleccionables", "acciones", "logros", "registro", "interfaz"],
+            ["misiones", "nombres", "clases", "items", "eventos", "coleccionables", "acciones", "logros", "registro", "interfaz", "texturas"],
             TranslationCategoryCatalog.All.Select(category => category.Domain));
-        Assert.Equal((1 << 10) - 1, TranslationCategoryCatalog.BuildDefaultSettings(selectedDomains: null));
+        Assert.Equal((1 << 11) - 1, TranslationCategoryCatalog.BuildDefaultSettings(selectedDomains: null));
         Assert.Equal((1 << 3) | (1 << 9), TranslationCategoryCatalog.BuildDefaultSettings(["items", "INTERFAZ"]));
     }
 

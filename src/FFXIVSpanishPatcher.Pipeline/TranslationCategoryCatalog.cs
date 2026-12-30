@@ -6,7 +6,7 @@ namespace FFXIVSpanishPatcher.Pipeline;
 public sealed record TranslationCategoryDefinition(string Domain, string DisplayName, string Description, int Order);
 
 /// <summary>
-/// The ten stable options emitted into every categorized Penumbra package. Their domain and order
+/// The eleven stable options emitted into every categorized Penumbra package. Their domain and order
 /// are persistence contracts: changing either requires an explicit settings migration.
 /// </summary>
 public static class TranslationCategoryCatalog
@@ -25,6 +25,7 @@ public static class TranslationCategoryCatalog
         new("logros", "Logros", "Logros, descripciones y categorías relacionadas.", 7),
         new("registro", "Registro", "Mensajes y filtros del registro de combate y sistema.", 8),
         new("interfaz", "Interfaz", "Menús, comandos, ayuda, tutoriales y mensajes del sistema.", 9),
+        new("texturas", "Texturas", "Carteles e imágenes con texto traducidos (carpeta «texturas»).", 10),
     ];
 
     private static readonly IReadOnlyDictionary<string, TranslationCategoryDefinition> ByDomain =
@@ -34,7 +35,7 @@ public static class TranslationCategoryCatalog
         => ByDomain.TryGetValue(domain, out definition!);
 
     /// <summary>
-    /// Resolves an entry to one of the ten emitted options. Unmapped sheets remain packageable and
+    /// Resolves an entry to one of the eleven emitted options. Unmapped sheets remain packageable and
     /// fall into Interfaz instead of disappearing into an unselectable private category.
     /// </summary>
     public static string DomainOf(TranslationEntry entry)

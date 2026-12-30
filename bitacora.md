@@ -75,6 +75,6 @@
 ## Texturas traducidas (parcheador)
 - `PatchRequest.TexturesPath` (GUI: carpeta `texturas/` junto al exe): cada `texturas/ui/**/*.tex` se copia a la categoria `interfaz` con su ruta de juego (`PenumbraModTreeWriter.AddExternalTextures`). Sin carpeta: igual que antes. El repo no contiene texturas.
 - Cada `ui/icon/…/en/` se declara también como `…/ja/` (mismo fichero) y ese FileSwap ja→en se retira (un swap iría al vanilla).
-- La GUI cuenta `texturas/ui/**/*.tex` al cargar (`PatchRequest.CountTextures`): consola y fila de corpus («N entradas · M texturas»). Solo carpeta, sin ZIP (orden del propietario).
+- Texturas = categoria opcional 11 (`texturas`, orden 10, al final: los bits anteriores no cambian); ahi van las texturas y los tiempos de cinematica. La GUI cuenta `texturas/ui/**/*.tex` (`PatchRequest.CountTextures`): fila «Texturas encontradas» en la comprobacion previa y consola. Solo carpeta, sin ZIP (orden del propietario). Como el resto, la casilla solo fija el valor inicial en Penumbra.
 - Test `Run_CopiesExternalTexturesIntoTheMod`. Sin probar en el juego.
 - Tiempos de subtitulos: si existe `texturas/ui/icon/125000/en`, `PatchPipeline` copia del juego del usuario `exd/moviesubtitle{,voyage,500}_0_ja.exd` sobre las `_en` (las texturas siguen el reparto japones; pareja obligatoria con las de gridania). Test `Run_UsesJapaneseSubtitleTimings_WhenSubtitleTexturesArePresent`. Sin probar en el juego.

@@ -563,7 +563,7 @@ public sealed class PatchPipeline
                             continue;
                         }
 
-                        writer.AddPatchedExd($"exd/{sheet}_0_en.exd", timings, "interfaz");
+                        writer.AddPatchedExd($"exd/{sheet}_0_en.exd", timings, "texturas");
                     }
                 }
 

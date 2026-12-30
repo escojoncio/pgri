@@ -89,14 +89,14 @@ internal sealed class PenumbraModTreeWriter
     }
 
     /// <summary>
-    /// Copies every <c>ui/**/*.tex</c> under <paramref name="texturesRoot"/> into the interface
+    /// Copies every <c>ui/**/*.tex</c> under <paramref name="texturesRoot"/> into the textures
     /// category. Returns how many were added.
     /// </summary>
     public int AddExternalTextures(string? texturesRoot)
     {
         if (string.IsNullOrWhiteSpace(texturesRoot)
             || !Directory.Exists(Path.Combine(texturesRoot, "ui"))
-            || !TranslationCategoryCatalog.TryGet("interfaz", out var category))
+            || !TranslationCategoryCatalog.TryGet("texturas", out var category))
         {
             return 0;
         }
