@@ -46,6 +46,7 @@ public partial class MainViewModel : ObservableObject
     private bool _dalamudPromptHandled;
     private bool _started;
     private int _textureCount;
+    private bool _texturesDamaged;
 
     public MainViewModel(IShellServices shell, bool debugLogging = false)
         : this(
@@ -130,10 +131,11 @@ public partial class MainViewModel : ObservableObject
     public string CorpusCheckSubtitle => _entries is null ? "Preparando…" : $"{_entries.Count:N0} entradas";
     public bool HasTextures => _textureCount > 0;
     public bool IsTexturesMissing => !HasTextures;
-    public string TexturesCheckTitle => HasTextures ? "Texturas encontradas" : "Texturas no encontradas";
+    public string TexturesCheckTitle => HasTextures ? "Texturas encontradas"
+        : _texturesDamaged ? "texturas.dat dañado" : "Texturas no encontradas";
     public string TexturesCheckSubtitle => HasTextures
         ? $"{_textureCount:N0} ficheros a sustituir"
-        : $"Sin carpeta «{PatchRequest.TexturesFolderName}» junto al .exe";
+        : _texturesDamaged ? "Vuelve a descargarlo" : $"Falta {PatchRequest.TexturesFileName} junto al .exe";
     public string DalamudCheckTitle => _dalamudCheck.State switch
     {
         DalamudPenumbraState.Ready => "Penumbra preparado",
@@ -364,12 +366,23 @@ public partial class MainViewModel : ObservableObject
                 .Where(entry => PackageableStatus.IsPackageable(entry, PackageableStatus.Default))
                 .GroupBy(TranslationCategoryCatalog.DomainOf)
                 .ToDictionary(group => group.Key, group => group.Count(), StringComparer.OrdinalIgnoreCase);
-            var textureCount = PatchRequest.CountTextures(TexturesDirectory());
+            var textureCount = 0;
+            var texturesDamaged = false;
+            try
+            {
+                textureCount = PatchRequest.CountTextures(TexturesFile());
+            }
+            catch (Exception exception) when (exception is InvalidDataException or IOException)
+            {
+                texturesDamaged = true;
+            }
+
 
             Dispatcher.UIThread.Post(() =>
             {
                 _entries = entries;
                 _textureCount = textureCount;
+                _texturesDamaged = texturesDamaged;
                 Categories.Clear();
                 foreach (var info in CategoryCatalog.All)
                 {
@@ -385,9 +398,11 @@ public partial class MainViewModel : ObservableObject
                 OnPropertyChanged(nameof(TexturesCheckTitle));
                 OnPropertyChanged(nameof(TexturesCheckSubtitle));
                 Console.Add(Info($"Traducciones cargadas: {entries.Count:N0} entradas."));
-                Console.Add(Info(textureCount > 0
-                    ? $"Carpeta «{PatchRequest.TexturesFolderName}»: se sustituirán {textureCount:N0} ficheros de textura."
-                    : $"Sin carpeta «{PatchRequest.TexturesFolderName}» junto al ejecutable: no se sustituirá ninguna textura."));
+                Console.Add(texturesDamaged
+                    ? Error($"{PatchRequest.TexturesFileName} está dañado o incompleto: vuelve a descargarlo.")
+                    : Info(textureCount > 0
+                        ? $"{PatchRequest.TexturesFileName}: se sustituirán {textureCount:N0} ficheros de textura."
+                        : $"Sin {PatchRequest.TexturesFileName} junto al ejecutable: no se sustituirá ninguna textura."));
             });
         }
         catch (Exception exception)
@@ -404,9 +419,9 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    private string? TexturesDirectory()
+    private string? TexturesFile()
         => _locator.ExecutableDirectory() is { } exeDirectory
-            ? Path.Combine(exeDirectory, PatchRequest.TexturesFolderName)
+            ? Path.Combine(exeDirectory, PatchRequest.TexturesFileName)
             : null;
 
     private bool CanGenerate =>
@@ -473,7 +488,7 @@ public partial class MainViewModel : ObservableObject
             Categories = categories,
             CompatibilityMode = compatibilityMode,
             OutputPath = OutputFolder,
-            TexturesPath = TexturesDirectory(),
+            TexturesPath = _texturesDamaged ? null : TexturesFile(),
             DebugLogging = _debugLogging,
             Meta = BuildPackageMeta(enabled),
         };

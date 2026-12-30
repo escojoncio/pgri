@@ -96,16 +96,24 @@ public sealed class PatchPipelineTests : IDisposable
             CompatibilityMode = compatibilityMode,
         };
 
+    private string TexturesDat(string gamePath, byte[] bytes)
+    {
+        Directory.CreateDirectory(_temp);
+        var file = Path.Combine(_temp, PatchRequest.TexturesFileName);
+        using var archive = System.IO.Compression.ZipFile.Open(file, System.IO.Compression.ZipArchiveMode.Create);
+        using var stream = archive.CreateEntry(gamePath).Open();
+        stream.Write(bytes);
+        return file;
+    }
+
     [Fact]
     public void Run_CopiesExternalTexturesIntoTheMod()
     {
         const string gamePath = "ui/icon/125000/en/125001.tex";
-        var textures = Path.Combine(_temp, "texturas");
-        var source = Path.Combine(textures, gamePath.Replace('/', Path.DirectorySeparatorChar));
-        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
         var bytes = new byte[96];
         bytes[80] = 7;
-        File.WriteAllBytes(source, bytes);
+        var textures = TexturesDat(gamePath, bytes);
+        Assert.Equal(1, PatchRequest.CountTextures(textures));
         var pipeline = new PatchPipeline(new ListTranslationSource(ApprovedManifest()), new FakePatchBackendFactory(BuildSource()));
 
         var result = pipeline.Run(
@@ -133,10 +141,7 @@ public sealed class PatchPipelineTests : IDisposable
     [Fact]
     public void Run_UsesJapaneseSubtitleTimings_WhenSubtitleTexturesArePresent()
     {
-        var textures = Path.Combine(_temp, "texturas");
-        var source = Path.Combine(textures, "ui", "icon", "125000", "en", "125001.tex");
-        Directory.CreateDirectory(Path.GetDirectoryName(source)!);
-        File.WriteAllBytes(source, new byte[96]);
+        var textures = TexturesDat("ui/icon/125000/en/125001.tex", new byte[96]);
         var game = BuildSource();
         var timings = new byte[] { (byte)'E', (byte)'X', (byte)'D', (byte)'F', 1, 2, 3, 4 };
         game.AddPage("exd/moviesubtitle_0_ja.exd", timings);

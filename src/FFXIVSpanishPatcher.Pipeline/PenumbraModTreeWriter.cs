@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -89,26 +90,27 @@ internal sealed class PenumbraModTreeWriter
     }
 
     /// <summary>
-    /// Copies every <c>ui/**/*.tex</c> under <paramref name="texturesRoot"/> into the textures
-    /// category. Returns how many were added.
+    /// Extracts every <c>ui/**/*.tex</c> entry of <paramref name="texturesFile"/> (a ZIP) into the
+    /// textures category. Returns how many were added.
     /// </summary>
-    public int AddExternalTextures(string? texturesRoot)
+    public int AddExternalTextures(string? texturesFile)
     {
-        if (string.IsNullOrWhiteSpace(texturesRoot)
-            || !Directory.Exists(Path.Combine(texturesRoot, "ui"))
+        if (string.IsNullOrWhiteSpace(texturesFile)
+            || !File.Exists(texturesFile)
             || !TranslationCategoryCatalog.TryGet("texturas", out var category))
         {
             return 0;
         }
 
         var added = 0;
-        var sources = Directory.EnumerateFiles(Path.Combine(texturesRoot, "ui"), "*.tex", SearchOption.AllDirectories)
-            .Order(StringComparer.Ordinal);
-        foreach (var source in sources)
+        using var archive = ZipFile.OpenRead(texturesFile);
+        foreach (var entry in archive.Entries
+                     .Where(e => PatchRequest.IsTextureEntry(e.FullName))
+                     .OrderBy(e => e.FullName, StringComparer.Ordinal))
         {
-            var gamePath = Path.GetRelativePath(texturesRoot, source).Replace(Path.DirectorySeparatorChar, '/').ToLowerInvariant();
+            var gamePath = entry.FullName.ToLowerInvariant();
             ValidateGamePath(gamePath);
-            if (new FileInfo(source).Length <= 80)
+            if (entry.Length <= 80)
             {
                 throw new InvalidDataException($"textura incompleta: {gamePath}");
             }
@@ -121,7 +123,7 @@ internal sealed class PenumbraModTreeWriter
 
             var destination = ResolveInsideTree(modRelative);
             Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-            File.Copy(source, destination, overwrite: true);
+            entry.ExtractToFile(destination, overwrite: true);
             _filesByDomain[category.Domain].Add(gamePath, modRelative);
             added++;
 

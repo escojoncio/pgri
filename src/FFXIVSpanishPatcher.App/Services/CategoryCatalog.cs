@@ -36,6 +36,6 @@ public static class CategoryCatalog
         new(TranslationCategoryCatalog.All[9].Domain, TranslationCategoryCatalog.All[9].DisplayName,
             "Texto de la interfaz: menús, comandos, ayuda/tutoriales y mensajes del sistema (Addon, Lobby, TextCommand, HowTo, Error…)."),
         new(TranslationCategoryCatalog.All[10].Domain, TranslationCategoryCatalog.All[10].DisplayName,
-            "Carteles, rótulos y subtítulos de cinemática con texto traducido. Salen de la carpeta «texturas» situada junto al ejecutable."),
+            "Carteles, rótulos y subtítulos de cinemática con texto traducido. Salen del fichero texturas.dat situado junto al ejecutable."),
     ];
 }

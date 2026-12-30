@@ -550,7 +550,7 @@ public sealed class PatchPipeline
 
                 // Los subtítulos de cinemática traducidos siguen el reparto de frases japonés: las tablas
                 // inglesas (que solo llevan tiempos) deben usar los tiempos japoneses.
-                if (textures > 0 && Directory.Exists(Path.Combine(request.TexturesPath!, "ui", "icon", "125000", "en")))
+                if (textures > 0 && writer.DeclaredFiles.Keys.Any(path => path.StartsWith("ui/icon/125000/en/", StringComparison.Ordinal)))
                 {
                     foreach (var sheet in new[] { "moviesubtitle", "moviesubtitlevoyage", "moviesubtitle500" })
                     {

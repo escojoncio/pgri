@@ -25,7 +25,7 @@ public static class TranslationCategoryCatalog
         new("logros", "Logros", "Logros, descripciones y categorías relacionadas.", 7),
         new("registro", "Registro", "Mensajes y filtros del registro de combate y sistema.", 8),
         new("interfaz", "Interfaz", "Menús, comandos, ayuda, tutoriales y mensajes del sistema.", 9),
-        new("texturas", "Texturas", "Carteles e imágenes con texto traducidos (carpeta «texturas»).", 10),
+        new("texturas", "Texturas", "Carteles e imágenes con texto traducidos (texturas.dat).", 10),
     ];
 
     private static readonly IReadOnlyDictionary<string, TranslationCategoryDefinition> ByDomain =

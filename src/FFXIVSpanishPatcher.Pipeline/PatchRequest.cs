@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using XivSpanish.Translation;
 
 namespace FFXIVSpanishPatcher.Pipeline;
@@ -45,21 +46,32 @@ public sealed record PatchRequest
     public string OutputPath { get; init; } = DefaultOutputPath();
 
     /// <summary>
-    /// Optional folder with translated textures laid out as game paths (<c>ui/.../name.tex</c>).
-    /// Each one is copied into the mod and replaces that game file. Null or missing folder: none.
+    /// Optional <c>texturas.dat</c>: a ZIP whose entries are game paths (<c>ui/.../name.tex</c>).
+    /// Each one is copied into the mod and replaces that game file. Null or missing file: none.
     /// </summary>
     public string? TexturesPath { get; init; }
 
-    /// <summary>Name of the textures folder looked up next to the executable.</summary>
-    public const string TexturesFolderName = "texturas";
+    /// <summary>Name of the textures file looked up next to the executable.</summary>
+    public const string TexturesFileName = "texturas.dat";
 
-    /// <summary>How many <c>ui/**/*.tex</c> files of <paramref name="texturesRoot"/> would replace game textures.</summary>
-    public static int CountTextures(string? texturesRoot)
+    /// <summary>Whether a ZIP entry of the textures file is a texture that replaces a game file.</summary>
+    internal static bool IsTextureEntry(string name)
+        => name.StartsWith("ui/", StringComparison.OrdinalIgnoreCase)
+           && name.EndsWith(".tex", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// How many textures of <paramref name="texturesFile"/> would replace game files; 0 if there is no
+    /// file. Throws <see cref="InvalidDataException"/> if it is damaged.
+    /// </summary>
+    public static int CountTextures(string? texturesFile)
     {
-        var ui = string.IsNullOrWhiteSpace(texturesRoot) ? null : Path.Combine(texturesRoot, "ui");
-        return ui is not null && Directory.Exists(ui)
-            ? Directory.EnumerateFiles(ui, "*.tex", SearchOption.AllDirectories).Count()
-            : 0;
+        if (string.IsNullOrWhiteSpace(texturesFile) || !File.Exists(texturesFile))
+        {
+            return 0;
+        }
+
+        using var archive = ZipFile.OpenRead(texturesFile);
+        return archive.Entries.Count(entry => IsTextureEntry(entry.FullName));
     }
 
     /// <summary>
